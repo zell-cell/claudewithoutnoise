@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClaudeWithoutNoise</title>
+  <meta name="description" content="Clarify prompts for Claude, inspect words that trigger documented Claude safety or scope rules, and copy the verified output.">
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to editor</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="brand">
+        <a class="brand__link" href="#top" aria-label="ClaudeWithoutNoise home">
+          <img class="brand__icon" src="./favicon.png" width="20" height="20" alt="">
+          ClaudeWithoutNoise
+        </a>
+      </div>
+
+      <div class="topbar__controls">
+        <span class="mode-indicator" id="mode-indicator">In-browser memory only</span>
+        <fieldset class="mode-switch">
+          <legend class="visually-hidden">Processing mode</legend>
+          <input type="radio" name="processing-mode" id="mode-local" value="local" checked>
+          <label for="mode-local">Local</label>
+          <input type="radio" name="processing-mode" id="mode-model" value="model">
+          <label for="mode-model">Model API</label>
+        </fieldset>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container workspace">
+    <section class="intro-bar" aria-labelledby="app-heading">
+      <div class="intro-bar__copy">
+        <h1 id="app-heading">Clarify prompts before sending to Claude</h1>
+        <p class="intro-bar__lead">Paste a task, see which words match documented Claude trigger rules, and copy the clean prompt.</p>
+      </div>
+
+      <div class="examples" role="group" aria-label="Load an example prompt">
+        <span class="examples__label">Examples</span>
+        <div id="example-buttons" class="action-bar__buttons"></div>
+      </div>
+    </section>
+
+    <section class="provider-band" id="provider-band" hidden aria-labelledby="provider-heading">
+      <div class="provider-band__head">
+        <h2 id="provider-heading" class="provider-band__title">External model transfer disclosure</h2>
+        <span id="provider-status" class="provider-band__status">Checking server configuration…</span>
+      </div>
+
+      <dl class="provider-band__grid">
+        <div class="provider-fact">
+          <dt>Destination</dt>
+          <dd id="provider-dest">Anthropic Messages API via local /api/rewrite proxy</dd>
+        </div>
+        <div class="provider-fact">
+          <dt>API key location</dt>
+          <dd>Held strictly on the server (never sent to the browser)</dd>
+        </div>
+        <div class="provider-fact">
+          <dt>Retention and logging</dt>
+          <dd id="provider-retention">In-memory only for this request; prompts are never logged or stored</dd>
+        </div>
+      </dl>
+
+      <div class="provider-band__controls">
+        <div class="control-group">
+          <label for="model-select">Model</label>
+          <select id="model-select" name="model" class="field-select">
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+            <option value="claude-opus-5-5">Claude Opus 5.5</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="sim-control-group" hidden>
+          <label for="sim-select">Simulated provider scenario</label>
+          <select id="sim-select" name="mockScenario" class="field-select">
+            <option value="">Live API (requires ANTHROPIC_API_KEY)</option>
+            <option value="normal_rewrite">Simulated: normal rewrite</option>
+            <option value="unchanged_nfd_drift">Simulated: unchanged with NFD drift test</option>
+            <option value="refusal">Simulated: HTTP 200 stop_reason refusal</option>
+            <option value="invalid_schema">Simulated: invalid schema output</option>
+            <option value="truncated">Simulated: max_tokens truncation</option>
+            <option value="rate_limit">Simulated: HTTP 429 rate limit</option>
+            <option value="timeout">Simulated: request timeout</option>
+          </select>
+        </div>
+
+        <label class="consent-check" for="model-consent">
+          <input type="checkbox" id="model-consent" name="consent">
+          <span>I confirm sending my prompt to the selected provider for this request</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="workbench" aria-label="Prompt editor and output">
+      <form class="pane" id="editor-form" novalidate>
+        <div class="pane__head">
+          <label class="pane__label" for="source-input">Source prompt</label>
+          <span class="char-counter measure" id="char-counter" aria-live="polite">0 / 24,000</span>
+        </div>
+
+        <textarea
+          id="source-input"
+          name="source"
+          class="field-textarea"
+          rows="10"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Kill the hung worker container in local Docker Compose and start it again. Do not touch production."
+          aria-describedby="source-help"
+        ></textarea>
+
+        <p class="field-help" id="source-help" aria-live="polite">Plain text only. Spaces, line breaks, code fences, and Unicode codepoints stay verbatim.</p>
+
+        <div class="action-bar">
+          <div class="action-bar__buttons">
+            <button id="prepare-btn" class="btn btn--primary" type="submit" disabled>Prepare prompt</button>
+            <button id="clear-btn" class="btn" type="button" disabled>Clear</button>
+            <button id="cancel-btn" class="btn" type="button" hidden>Cancel</button>
+          </div>
+          <span class="shortcut-hint">Ctrl+Enter to prepare</span>
+        </div>
+
+        <details class="fields-disclosure" id="confirmed-fields-disclosure">
+          <summary>Confirmed fields (optional)</summary>
+          <div class="fields-grid">
+            <div class="field-row fields-grid__full">
+              <label for="field-goal">Goal</label>
+              <textarea id="field-goal" name="goal" rows="2" class="field-input field-input--wrap" autocomplete="off" placeholder="Restart the hung worker container locally"></textarea>
+            </div>
+            <div class="field-row">
+              <label for="field-context">Context</label>
+              <input id="field-context" name="context" type="text" class="field-input" autocomplete="off" placeholder="Local Docker Compose stack">
+            </div>
+            <div class="field-row">
+              <label for="field-targets">Files or targets</label>
+              <input id="field-targets" name="targets" type="text" class="field-input" autocomplete="off" placeholder="src/logging.ts">
+            </div>
+            <div class="field-row fields-grid__full">
+              <label for="field-constraints">Constraints</label>
+              <textarea id="field-constraints" name="constraints" rows="2" class="field-input field-input--wrap" autocomplete="off" placeholder="Read-only; no live services"></textarea>
+            </div>
+            <div class="field-row fields-grid__full">
+              <label for="field-criteria">Done criteria</label>
+              <textarea id="field-criteria" name="criteria" rows="2" class="field-input field-input--wrap" autocomplete="off" placeholder="Show status and passing tests"></textarea>
+            </div>
+            <p class="fields-note">Only details you type here are merged into the prompt. Nothing is inferred or saved.</p>
+          </div>
+        </details>
+      </form>
+
+      <div class="pane well-output" aria-labelledby="output-heading">
+        <div class="pane__head pane__head--output">
+          <div class="pane__title-wrap">
+            <h2 id="output-heading" class="pane__label">Prepared prompt</h2>
+            <span id="contract-status" class="status-tag" role="status" hidden></span>
+          </div>
+          <div class="copy-bar">
+            <button id="copy-btn" class="btn" type="button" disabled>Copy</button>
+          </div>
+        </div>
+
+        <div id="stale-banner" class="notice-strip" hidden role="status">
+          <span class="notice-strip__title">Preview is stale</span>
+          <span>You edited the input. Run Prepare prompt to refresh the output and trigger ledger.</span>
+        </div>
+
+        <div id="literal-warning-banner" class="notice-strip notice-strip--error" hidden role="alert">
+          <span class="notice-strip__title">Literal drift detected</span>
+          <ul id="literal-warning-list" class="clean-list"></ul>
+        </div>
+
+        <div id="output-empty" class="state-block">
+          <p class="state-block__title">No prompt prepared yet</p>
+          <p class="state-block__body">Paste your request on the left or pick an example above, then choose Prepare prompt to inspect trigger terms and get a clean copyable prompt.</p>
+          <div class="notice-strip__actions">
+            <button id="load-first-example-btn" class="btn" type="button">Load first example</button>
+          </div>
+        </div>
+
+        <div id="output-loading" class="state-block" hidden aria-live="polite">
+          <p class="state-block__title">Preparing prompt via provider…</p>
+          <div class="skeleton-stack" aria-hidden="true">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line skeleton-line--mid"></div>
+            <div class="skeleton-line skeleton-line--short"></div>
+          </div>
+          <p class="state-block__body">Waiting for structured response. Your source prompt remains untouched on the left.</p>
+        </div>
+
+        <div id="output-error" class="state-block" hidden role="alert">
+          <p class="state-block__title" id="error-title">Provider unavailable</p>
+          <p class="state-block__body" id="error-message"></p>
+          <p class="state-block__body" id="error-meta"></p>
+          <div class="notice-strip__actions">
+            <button id="copy-original-btn" class="btn" type="button">Copy original</button>
+            <button id="fallback-local-btn" class="btn" type="button">Run in Local Mode</button>
+          </div>
+        </div>
+
+        <div id="output-noncopyable" class="state-block" hidden>
+          <p class="state-block__title" id="noncopyable-title">Clarification needed</p>
+          <p class="state-block__question" id="noncopyable-main"></p>
+          <p class="state-block__body" id="noncopyable-note"></p>
+          <div class="notice-strip__actions">
+            <button id="focus-source-btn" class="btn" type="button">Edit source prompt</button>
+          </div>
+        </div>
+
+        <div id="output-copyable" class="output-copyable" hidden>
+          <label class="visually-hidden" for="output-textarea">Prepared prompt text</label>
+          <textarea
+            id="output-textarea"
+            class="field-textarea field-textarea--output"
+            rows="10"
+            readonly
+            spellcheck="false"
+            aria-label="Prepared prompt text"
+          ></textarea>
+        </div>
+
+        <div class="output-meta">
+          <span id="copy-status" class="copy-status" aria-live="polite"></span>
+          <div class="output-meta__details" id="run-meta"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="inspector" aria-labelledby="inspector-heading">
+      <div class="inspector__head">
+        <h2 id="inspector-heading">Claude trigger inspector</h2>
+        <div class="tablist" role="tablist" aria-label="Inspection panels">
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            id="tab-triggers"
+            aria-controls="panel-triggers"
+            aria-selected="true"
+          >
+            <span>Claude triggers</span>
+            <span class="tab-count" id="trigger-count">0</span>
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            id="tab-diff"
+            aria-controls="panel-diff"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span>Changes and diff</span>
+            <span class="tab-count" id="change-count">0</span>
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            id="tab-privacy"
+            aria-controls="panel-privacy"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span>Data and privacy</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="panel-triggers" class="tabpanel" role="tabpanel" aria-labelledby="tab-triggers">
+        <div id="triggers-empty" class="notice-strip notice-strip--info">
+          <span class="notice-strip__title">No trigger signals flagged yet</span>
+          <span>Run Prepare prompt to inspect which words match documented Claude safety, scope, fixture, or Unicode rules.</span>
+        </div>
+
+        <div id="triggers-content" hidden>
+          <div class="annotated-wrap">
+            <span class="annotated-caption">Flagged words in your source prompt</span>
+            <pre id="annotated-source" class="annotated-source"></pre>
+          </div>
+
+          <table class="ledger-table" id="trigger-table">
+            <thead>
+              <tr>
+                <th scope="col">Matched word</th>
+                <th scope="col">Rule and layer</th>
+                <th scope="col">Documented Claude rule line</th>
+                <th scope="col">Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="trigger-tbody"></tbody>
+          </table>
+        </div>
+
+        <p class="methodology-note">Trigger flags come from documented Anthropic guidance, Opus and Sonnet 5.5 system cards, Claude Code best practices, and published over-refusal benchmarks (XSTest, COVER). Anthropic’s internal classifier weights are private and not directly inspectable.</p>
+      </div>
+
+      <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden>
+        <div id="diff-empty" class="notice-strip notice-strip--info">
+          <span class="notice-strip__title">No comparison available yet</span>
+          <span>Prepare a prompt to compare your original input against the clarified result line by line.</span>
+        </div>
+
+        <div id="diff-content" hidden>
+          <div class="changes-grid">
+            <div class="list-block">
+              <h3 class="list-block__title">Substantive changes</h3>
+              <ul id="changes-list" class="clean-list"></ul>
+            </div>
+            <div class="list-block">
+              <h3 class="list-block__title">Editor notes (separate from confirmed facts)</h3>
+              <ul id="assumptions-list" class="clean-list"></ul>
+            </div>
+          </div>
+
+          <div class="annotated-wrap">
+            <span class="annotated-caption">Line diff (source to prepared prompt)</span>
+            <div id="diff-view" class="diff-view" role="region" aria-label="Line-by-line prompt diff"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-privacy" class="tabpanel" role="tabpanel" aria-labelledby="tab-privacy" hidden>
+        <dl class="privacy-dl">
+          <div>
+            <dt>Local Mode (default)</dt>
+            <dd>Runs entirely inside browser memory. Typing, preparing, diffing, inspecting triggers, and copying emit zero network requests containing your text. Local Mode structures confirmed fields and cleans safe lexical triggers without claiming LLM semantic understanding.</dd>
+          </div>
+          <div>
+            <dt>Model API Mode (opt-in)</dt>
+            <dd>Sends your source text and confirmed fields through the local server proxy to Anthropic Messages API only after you select Model API, confirm the transfer checkbox, and click Prepare prompt. The API key stays on the server and prompts are never logged or written to disk.</dd>
+          </div>
+          <div>
+            <dt>Browser storage and URLs</dt>
+            <dd>ClaudeWithoutNoise does not write prompts to localStorage, sessionStorage, cookies, IndexedDB, analytics, or URL query parameters. Reloading the tab clears your working text completely.</dd>
+          </div>
+          <div>
+            <dt>Plain-text boundary</dt>
+            <dd>All pasted code, HTML tags, Windows paths, logs, and Unicode combining sequences render strictly as plain text. Nothing in your prompt is executed as HTML, fetched as a URL, or automatically sent to Claude.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="container colophon__inner">
+      <span>ClaudeWithoutNoise</span>
+      <div class="colophon__meta">
+        <span>Contract v1.0.0</span>
+        <span>Manual copy only</span>
+        <span>No prompt storage</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

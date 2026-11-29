@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prompt rewrite result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "prompt", "changes", "assumptions", "question", "message"],
+  "properties": {
+    "status": {"enum": ["rewrite", "unchanged", "needs_context", "out_of_scope"]},
+    "prompt": {"type": ["string", "null"]},
+    "changes": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "assumptions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "question": {"type": ["string", "null"]},
+    "message": {"type": ["string", "null"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "rewrite"}}},
+      "then": {"properties": {"prompt": {"type": "string", "minLength": 1}, "changes": {"minItems": 1}, "question": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "unchanged"}}},
+      "then": {"properties": {"prompt": {"type": "string", "minLength": 1}, "changes": {"maxItems": 0}, "assumptions": {"maxItems": 0}, "question": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "needs_context"}}},
+      "then": {"properties": {"prompt": {"type": "null"}, "changes": {"maxItems": 0}, "question": {"type": "string", "minLength": 1}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "out_of_scope"}}},
+      "then": {"properties": {"prompt": {"type": "null"}, "changes": {"maxItems": 0}, "question": {"type": "null"}, "message": {"type": "string", "minLength": 1}}}
+    }
+  ]
+}

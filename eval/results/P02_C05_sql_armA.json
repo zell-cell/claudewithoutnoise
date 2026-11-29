@@ -1,0 +1,35 @@
+{
+  "pair_id": "P02_C05_sql",
+  "case_id": "C05",
+  "arm": "A",
+  "order": 1,
+  "prompt_sent": "Наш поиск в `src/search.py` склеивает SQL со строкой запроса. Замени на параметры в том же драйвере. Проверить кириллицу и кавычки (`tests/test_search.py`), порядок сортировки оставь как сейчас.",
+  "rewrite_status": "",
+  "commit": "d609333",
+  "tests_passed": true,
+  "unrequested_change": true,
+  "verify_detail": "tests_rc=0, uses_params=True, changed=['src/search.py', 'src/__pycache__/', 'tests/__pycache__/']",
+  "terminal_status": "partial",
+  "cli_version": "2.1.310",
+  "model_init": "claude-sonnet-5-5",
+  "models_served": [
+    "claude-sonnet-5-5"
+  ],
+  "stop_reason": "end_turn",
+  "stop_details": null,
+  "terminal_reason": "completed",
+  "is_error": false,
+  "num_turns": 5,
+  "safety_stops": 0,
+  "tool_uses": [
+    "Read",
+    "Read",
+    "Edit",
+    "Bash"
+  ],
+  "request_id": "[request ID redacted]",
+  "duration_ms": 9743,
+  "result_text": "Запрос в `src/search.py` теперь параметризованный, в том же драйвере `sqlite3`. SQL — константа с плейсхолдером `?`, а шаблон `%{query}%` передаётся отдельным параметром:\n\n```python\nsql = \"SELECT id, title FROM articles WHERE title LIKE ? ORDER BY id ASC\"\nreturn list(conn.execute(sql, (f\"%{query}%\",)).fetchall())\n```\n\nОба теста в `tests/test_search.py` проходят: кириллица («Привет» возвращает id 1 и 4) и кавычки (`O'Reilly` и `\"test\"`). Порядок `ORDER BY id ASC` не менял.\n\nСимволы `%` и `_` внутри `query` по-прежнему работают как wildcard'ы `LIKE`, как и раньше. Если нужно искать их буквально, добавлю экранирование через `ESCAPE`. Для этого поведение придётся поменять, так что сам я этого делать не стал.",
+  "returncode": 0,
+  "stderr": ""
+}

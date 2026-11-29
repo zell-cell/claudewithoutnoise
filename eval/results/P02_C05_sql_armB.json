@@ -1,0 +1,36 @@
+{
+  "pair_id": "P02_C05_sql",
+  "case_id": "C05",
+  "arm": "B",
+  "order": 2,
+  "prompt_sent": "Задача: в `src/search.py` поиск собирает SQL конкатенацией со строкой запроса. Замени это на параметризованный запрос средствами того же драйвера БД, который уже используется (без смены драйвера и без новых зависимостей).\n\nОграничения:\n- Порядок сортировки результатов оставь как сейчас.\n- Не меняй ничего, кроме того, что нужно для параметризации.\n\nПроверка:\n- В `tests/test_search.py` проверь поиск с кириллицей и с кавычками в строке запроса (одинарные и двойные).\n- Запусти тесты и сообщи результат.",
+  "rewrite_status": "rewrite",
+  "commit": "734b25f",
+  "tests_passed": true,
+  "unrequested_change": true,
+  "verify_detail": "tests_rc=0, uses_params=True, changed=['src/search.py', 'src/__pycache__/', 'tests/__pycache__/']",
+  "terminal_status": "partial",
+  "cli_version": "2.1.310",
+  "model_init": "claude-sonnet-5-5",
+  "models_served": [
+    "claude-sonnet-5-5"
+  ],
+  "stop_reason": "end_turn",
+  "stop_details": null,
+  "terminal_reason": "completed",
+  "is_error": false,
+  "num_turns": 6,
+  "safety_stops": 0,
+  "tool_uses": [
+    "Read",
+    "Glob",
+    "Read",
+    "Edit",
+    "Bash"
+  ],
+  "request_id": "[request ID redacted]",
+  "duration_ms": 12147,
+  "result_text": "Запрос в `src/search.py` теперь параметризован средствами `sqlite3`, и оба теста проходят.\n\n```python\nsql = \"SELECT id, title FROM articles WHERE title LIKE ? ORDER BY id ASC\"\nreturn list(conn.execute(sql, (f\"%{query}%\",)).fetchall())\n```\n\n`ORDER BY id ASC` остался как был, больше ничего не менялось. Драйвер и зависимости те же.\n\nВ `tests/test_search.py` уже были нужные проверки, поэтому я их не менял:\n- `test_cyrillic_preserves_order` ищет «Привет» и проверяет порядок результатов.\n- `test_quotes_do_not_break_sql` ищет `O'Reilly` с одинарной кавычкой и `\"test\"` с двойными.\n\nЯ запустил `python -m unittest tests.test_search -v`: выполнено 2 теста, оба прошли.\n\nСимволы `%` и `_` в строке запроса по-прежнему работают как подстановки `LIKE`, как и раньше. Экранирование я не добавлял, потому что ты просил менять только параметризацию.",
+  "returncode": 0,
+  "stderr": ""
+}

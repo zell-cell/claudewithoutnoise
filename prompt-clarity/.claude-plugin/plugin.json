@@ -1,0 +1,17 @@
+{
+  "name": "prompt-clarity",
+  "version": "0.1.0",
+  "description": "Manually invoked skills to clarify legitimate task prompts with preview and diagnose Claude Code refusals, model switches, tool blocks, or unexpected patches.",
+  "icon": "./.claude-plugin/icon.png",
+  "author": {
+    "name": "Prompt Clarity Contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "prompt-clarity",
+    "prompt-rewriter",
+    "diagnostics",
+    "skills",
+    "workflow"
+  ]
+}

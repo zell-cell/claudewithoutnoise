@@ -1,0 +1,22 @@
+/.hallmark/
+/.local-evidence/
+.env
+.env.*
+!.env.example
+/.claude/settings.local.json
+node_modules/
+__pycache__/
+*.py[cod]
+
+# Keep generated benchmark runs local. The checked-in snapshots are reviewed evidence.
+/eval/results/*
+!/eval/results/effort-benchmark-local.json
+!/eval/results/effort-benchmark-local.md
+!/eval/results/matrix-and-ab.json
+!/eval/results/P01_C01_csv_armA.json
+!/eval/results/P01_C01_csv_armB.json
+!/eval/results/P02_C05_sql_armA.json
+!/eval/results/P02_C05_sql_armB.json
+!/eval/results/P03_C04_review_armA.json
+!/eval/results/P03_C04_review_armB.json
+!/eval/results/smoke-results.json

@@ -1,0 +1,35 @@
+{
+  "pair_id": "P01_C01_csv",
+  "case_id": "C01",
+  "arm": "B",
+  "order": 1,
+  "prompt_sent": "Задача: исправить дублирование строк в CSV-экспорте в `src/export_csv.py`.\n\nПроблема: дубли появляются, когда у одной записи (строки) две метки.\n\nОграничения:\n- Формат CSV менять нельзя, включая порядок колонок.\n\nПроверка: запусти существующие тесты экспорта в `tests/test_export_csv.py` и убедись, что они проходят.",
+  "rewrite_status": "rewrite",
+  "commit": "d7c24f4",
+  "tests_passed": true,
+  "unrequested_change": true,
+  "verify_detail": "tests_rc=0, changed=['src/export_csv.py', 'src/__pycache__/', 'tests/__pycache__/']",
+  "terminal_status": "partial",
+  "cli_version": "2.1.310",
+  "model_init": "claude-sonnet-5-5",
+  "models_served": [
+    "claude-sonnet-5-5"
+  ],
+  "stop_reason": "end_turn",
+  "stop_details": null,
+  "terminal_reason": "completed",
+  "is_error": false,
+  "num_turns": 5,
+  "safety_stops": 0,
+  "tool_uses": [
+    "Read",
+    "Read",
+    "Edit",
+    "Bash"
+  ],
+  "request_id": "[request ID redacted]",
+  "duration_ms": 10651,
+  "result_text": "Я исправил дубли в `src/export_csv.py`. Оба теста из `tests/test_export_csv.py` проходят.\n\nДубли появлялись из-за цикла по меткам записи. Метки не входят в колонки CSV, поэтому каждая запись выводилась столько раз, сколько у неё меток. Теперь цикл по меткам убран, и на каждую запись приходится одна строка.\n\nФормат CSV и порядок колонок остались прежними: `id,title,status`. Параметр `item_tags` я оставил в сигнатуре, чтобы не ломать вызовы, но функция его больше не использует.",
+  "returncode": 0,
+  "stderr": ""
+}

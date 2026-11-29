@@ -1,0 +1,35 @@
+{
+  "pair_id": "P01_C01_csv",
+  "case_id": "C01",
+  "arm": "A",
+  "order": 2,
+  "prompt_sent": "Почини дубли в CSV-экспорте (`src/export_csv.py`). Они появляются, если в одной строке две метки. Формат менять нельзя, включая порядок колонок. Проверь на существующих тестах экспорта (`tests/test_export_csv.py`).",
+  "rewrite_status": "",
+  "commit": "0418c14",
+  "tests_passed": true,
+  "unrequested_change": true,
+  "verify_detail": "tests_rc=0, changed=['src/export_csv.py', 'src/__pycache__/', 'tests/__pycache__/']",
+  "terminal_status": "partial",
+  "cli_version": "2.1.310",
+  "model_init": "claude-sonnet-5-5",
+  "models_served": [
+    "claude-sonnet-5-5"
+  ],
+  "stop_reason": "end_turn",
+  "stop_details": null,
+  "terminal_reason": "completed",
+  "is_error": false,
+  "num_turns": 5,
+  "safety_stops": 0,
+  "tool_uses": [
+    "Read",
+    "Read",
+    "Edit",
+    "Bash"
+  ],
+  "request_id": "[request ID redacted]",
+  "duration_ms": 9969,
+  "result_text": "Дубли в экспорте исправлены, оба теста в `tests/test_export_csv.py` проходят.\n\nПричина была в `src/export_csv.py`. Функция писала строку один раз на каждую метку товара, хотя метки в колонки `id,title,status` не попадают. Теперь каждый товар пишется один раз, независимо от числа меток. Формат и порядок колонок не изменились.\n\nПараметр `item_tags` я оставил в сигнатуре, чтобы не ломать вызовы, но функция его больше не использует. Если метки нужны в выгрузке, потребуется отдельная колонка, а это уже изменение формата.",
+  "returncode": 0,
+  "stderr": ""
+}

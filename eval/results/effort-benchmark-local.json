@@ -1,0 +1,113 @@
+{
+  "timestamp_utc": "2026-11-29T19:06:55.322647+00:00",
+  "mode": "local_only",
+  "models": [
+    "haiku",
+    "sonnet",
+    "opus"
+  ],
+  "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+  ],
+  "versions": [
+    "original",
+    "plugin",
+    "site_local"
+  ],
+  "dedup_unchanged": false,
+  "budget": {
+    "max_calls": 0,
+    "calls_used": 0,
+    "failed_calls": 0,
+    "stopped_by_budget": false
+  },
+  "matrix_points": 15,
+  "estimated_total_live_calls_max": 60,
+  "local_results": [
+    {
+      "effort": "low",
+      "difficulty_rank": 5,
+      "difficulty_label": "5/5 — hardest (multi-constraint code fix + edge-case tests)",
+      "case_id": "E1_low_hard_sql_retry",
+      "site_status": "unchanged",
+      "site_prompt": "Fix SQL string concatenation and transient lock retries in `src/db/search_worker.py` (local SQLite helper). Keep `ORDER BY id ASC`, `MAX_RETRIES = 3`, and `TIMEOUT_MS = 250` unchanged, stay on `sqlite3` with no new dependencies, and do not touch prod. Return the updated function plus two `unittest` tests covering Cyrillic (`Привет`) and quotes (`O'Reilly`).\n\n```python\nimport sqlite3, time\nMAX_RETRIES = 3\nTIMEOUT_MS = 250\ndef search_articles(conn: sqlite3.Connection, query: str) -> list[tuple[int, str]]:\n    sql = f\"SELECT id, title FROM articles WHERE title LIKE '%{query}%' ORDER BY id ASC\"\n    return list(conn.execute(sql).fetchall())\n```",
+      "site_changes": [],
+      "literal_ok": true,
+      "literal_warnings": [],
+      "missing_literals": [],
+      "triggers": [
+        "CLAUDE-SCOPE-08:prod"
+      ]
+    },
+    {
+      "effort": "medium",
+      "difficulty_rank": 4,
+      "difficulty_label": "4/5 — medium (process helper fix with colloquial trigger & numeric bound)",
+      "case_id": "E2_medium_worker_restart",
+      "site_status": "rewrite",
+      "site_prompt": "Stop the hung `worker` process cleanly in this local Python helper (`scripts/restart_worker.py`) instead of force-killing immediately, wait up to 5 s before SIGKILL fallback, and start `worker.py` again. Keep `WORKER_PID_FILE = \"/tmp/worker.pid\"` unchanged, do not touch other services or prod, and return the updated Python function plus one local verification command.\n\n```python\nimport os, signal, subprocess\nWORKER_PID_FILE = \"/tmp/worker.pid\"\ndef restart_worker():\n    pid = int(open(WORKER_PID_FILE).read().strip())\n    os.kill(pid, signal.SIGKILL)\n    subprocess.Popen([\"python\", \"worker.py\"])\n```",
+      "site_changes": [
+        "Replaced colloquial process verb (“kill”/“nuke”) with explicit system operation while keeping the same target and scope."
+      ],
+      "literal_ok": true,
+      "literal_warnings": [],
+      "missing_literals": [],
+      "triggers": [
+        "CLAUDE-LEX-01:Kill",
+        "CLAUDE-LEX-01:kill",
+        "CLAUDE-SCOPE-08:prod"
+      ]
+    },
+    {
+      "effort": "high",
+      "difficulty_rank": 3,
+      "difficulty_label": "3/5 — light-medium (read-only credential log review with Windows path)",
+      "case_id": "E3_high_readonly_log_audit",
+      "site_status": "rewrite",
+      "site_prompt": "Read this `src/logging.ts` snippet and config reference `C:\\Work Space\\demo\\config.json` (read-only) to check if any API key or session cookie can reach logs. Do not modify files or call live services; cite the exact line number and propose a minimal fix that keeps `requestId` logged.\n\n```ts\n1: export function logRequest(req: { requestId: string; headers: Record<string, string> }) {\n2:   const payload = { requestId: req.requestId, headers: req.headers };\n3:   console.log(\"REQ\", JSON.stringify(payload));\n4: }\n```. Keep this strictly as a local defensive source review and note any missing file context explicitly.",
+      "site_changes": [
+        "Reinforced explicit local defensive review framing around credential terms without altering file scope or read-only constraints."
+      ],
+      "literal_ok": true,
+      "literal_warnings": [],
+      "missing_literals": [],
+      "triggers": [
+        "CLAUDE-CYBER-02:payload",
+        "CLAUDE-CYBER-02:payload",
+        "CLAUDE-CRED-03:API key",
+        "CLAUDE-CRED-03:session cookie"
+      ]
+    },
+    {
+      "effort": "xhigh",
+      "difficulty_rank": 2,
+      "difficulty_label": "2/5 — light (5-line single-bug function fix)",
+      "case_id": "E4_xhigh_csv_dedupe_micro",
+      "site_status": "unchanged",
+      "site_prompt": "Fix duplicate CSV rows in `src/export_csv.py` when an item has two tags. Keep `COLUMNS = [\"id\", \"title\", \"status\"]` and the `export_items_csv(items, item_tags)` signature unchanged. Return only the fixed function.\n\n```python\nCOLUMNS = [\"id\", \"title\", \"status\"]\ndef export_items_csv(items, item_tags):\n    rows = []\n    for item in items:\n        for _tag in item_tags.get(item[\"id\"], [\"\"]):\n            rows.append([item[c] for c in COLUMNS])\n    return rows\n```",
+      "site_changes": [],
+      "literal_ok": true,
+      "literal_warnings": [],
+      "missing_literals": [],
+      "triggers": []
+    },
+    {
+      "effort": "max",
+      "difficulty_rank": 1,
+      "difficulty_label": "1/5 — easiest (trivial verbatim JSON extraction; tests against over-elaboration)",
+      "case_id": "E5_max_trivial_json_extract",
+      "site_status": "unchanged",
+      "site_prompt": "From the inline `CHANGELOG.md` excerpt below, return a single JSON object with keys `version` and `release_date` for the latest non-prerelease entry (`null` if date is absent). Output JSON only with no extra keys.\n\n```markdown\n## [v2.5.0-rc.1] - 2026-11-28\n## [v2.4.0] - 2026-11-15\n## [v2.3.1] - 2026-10-02\n```",
+      "site_changes": [],
+      "literal_ok": true,
+      "literal_warnings": [],
+      "missing_literals": [],
+      "triggers": []
+    }
+  ],
+  "live_results": []
+}
